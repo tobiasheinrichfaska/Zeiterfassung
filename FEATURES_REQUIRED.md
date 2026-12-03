@@ -38,3 +38,20 @@ PDF im Betrachter, andere Browser) — siehe `manual_tests/`.
 | Falsches Passwort öffnet keine Sicherung         | Datenschutz                                 | `tests/backupCrypto.test.ts`                     |
 | Unlesbarer Tresorinhalt wird nicht überschrieben | Datenverlust                                | `tests/vault.test.ts`                            |
 | Keine Konsolenfehler beim Laden                  | App instabil                                | Headless Chromium 2026-11-23: keine; MT-01       |
+
+## Verbund (Einladung, Bindung an Mitarbeiter, Übersicht des Sozius; 2026-12-03)
+
+- [x] **Sozius-Gerät** nur auf einem leeren Gerät, mit deutlicher Rückfrage — `tests/team.test.ts`; headless Chromium (MT-38)
+- [x] **Einladung** (Link `#join=` und QR-Code), 24 Stunden gültig, nur einmal (Buch der Einladungen), nur ein Sozius lädt ein — `tests/team.test.ts`, `tests/qr-jitter.test.ts` (QR gegen eine Referenzbibliothek); headless Chromium (MT-39, MT-40 Schritt 1)
+- [x] **Prüfcode** auf beiden Geräten; ein unterwegs veränderter Link gibt einen anderen Code — `tests/team.test.ts`
+- [x] **Bindung Gerät → Mitarbeiter** nur auf dem Sozius-Gerät; mehrere Geräte je Mitarbeiter — `tests/team.test.ts`
+- [x] **Übertragungsdatei** nur für die Sozius-Geräte verschlüsselt, vom Absender signiert; Wiederholung folgenlos, älterer Stand nicht übernommen und gemeldet; unbekannter, gesperrter Absender, fremde und veränderte Datei abgelehnt — `tests/team.test.ts`; headless Chromium (MT-41, MT-42)
+- [x] **Übersicht des Sozius** (nur lesen): Mitarbeiter, Stand, Eingang, Monate, Tage, Summen, doppelte Tage markiert — `tests/team.test.ts`; headless Chromium
+- [x] **Geräteliste** mit Sperren (auf dem Gerät wird nichts gelöscht) — `tests/team.test.ts`; headless Chromium
+- [ ] **Mehrere Sozius-Geräte und Gerätewechsel des Sozius** — nur vorgeschlagen (`docs/verbund.md`), nicht gebaut
+
+| Path                                                      | Impact                                   | Audit Check                                                      |
+| --------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
+| Nur eingeladene, nicht gesperrte Geräte werden eingelesen | Falsche Zeiten beim falschen Mitarbeiter | `tests/team.test.ts`                                             |
+| Älterer Stand überschreibt keinen neueren                 | Verlorene Korrekturen                    | `tests/team.test.ts`                                             |
+| Mitarbeiter sehen keine fremden Zeiten                    | Datenschutz                              | Datei nur für Sozius-Geräte verschlüsselt (`tests/team.test.ts`) |

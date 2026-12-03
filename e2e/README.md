@@ -34,6 +34,11 @@ node e2e/runningpdf.cjs         # Laufendes Monats-PDF (MT-29 bis MT-33 teilweis
 node24 e2e/pdfcheck.ts          # PDFs lesen, jedes Token mit `openssl ts -verify` prüfen
 ```
 
+**Verbund (ohne Weiterreicher):** `npm run build && npm run preview &`, dann `node e2e/verbund.cjs` — zwei getrennte
+Browser-Profile (Sozius, Mitarbeiter, ein drittes Gerät): einrichten, einladen, Link öffnet „Verbund“, gleicher Prüfcode,
+benutzte Einladung abgelehnt, Datei senden und einlesen, Wiederholung, Sperren, Neuladen, keine fremde Anfrage, keine
+Konsolenfehler (20 Prüfungen, 2026-12-03: 20/20). Bilder und die Datei in `.tmp/e2e/verbund/`.
+
 Umgebung: `ZEITSTEMPEL_DIR` (Standard `../zeitstempel`), `PLAYWRIGHT_MODULE` (Standard `playwright`),
 `RELAY_ORIGINS` (Standard `http://localhost:5178`). Alle Daten sind erfunden; Ergebnisse und PDF liegen in
 `.tmp/e2e/out/` (nicht im Git).

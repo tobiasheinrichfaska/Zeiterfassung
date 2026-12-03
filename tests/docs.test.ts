@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { DEFAULT_SETTINGS, LIMITS, type Reason } from '../src/logic/index.ts';
+import {
+  DEFAULT_SETTINGS,
+  LIMITS,
+  TEAM_LIMITS,
+  TEAM_TEXTS,
+  type Reason,
+} from '../src/logic/index.ts';
 
 const html = readFileSync(new URL('../docs/data-model.html', import.meta.url), 'utf8');
 
@@ -58,6 +64,14 @@ const REASONS: Record<Reason, true> = {
 describe('docs/data-model.html against the code', () => {
   it('lists every error code', () => {
     for (const code of Object.keys(REASONS)) expect(html).toContain(`<td>${code}</td>`);
+  });
+  it('lists every error code of the group', () => {
+    for (const code of Object.keys(TEAM_TEXTS)) expect(html).toContain(`<td>${code}</td>`);
+  });
+  it('lists every limit of the group with its value', () => {
+    for (const [name, value] of Object.entries(TEAM_LIMITS)) {
+      expect(html).toMatch(new RegExp(`<td>${name}</td><td>${value}</td>`));
+    }
   });
   it('lists every limit with its value', () => {
     for (const [name, value] of Object.entries(LIMITS)) {
@@ -165,6 +179,10 @@ describe('docs/data-model.html against the code', () => {
       'thinAnchors',
       'anchorsForStamps',
       'vaultFits',
+      'pairCode',
+      'applyTransfer',
+      'employeeRows',
+      'employeeMonth',
     ];
     for (const name of documented) {
       expect(typeof logic[name], name).toBe('function');

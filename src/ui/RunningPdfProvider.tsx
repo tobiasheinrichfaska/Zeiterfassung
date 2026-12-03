@@ -7,6 +7,7 @@ import {
   type PdfAssets,
   type PdfSlotPlan,
   type RunningPdfInfo,
+  withJitter,
 } from '../logic/index.ts';
 import {
   forgetPdfs,
@@ -108,17 +109,26 @@ export function RunningPdfProvider({ vault, children }: { vault: Vault; children
   }, [book, known, refresh]);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      const last = known.get();
-      if (
-        runningPdfDue(getBook(), last, clockFromDate(new Date()).date) ||
-        last?.infos.some((i) => !i.newestStamped && i.days.length > 0 && !i.tooLarge)
-      )
-        refresh();
-    }, RETRY_EVERY_MS);
+    // every 15 minutes plus 0 to 2 random minutes per round (`withJitter`)
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      id = setTimeout(
+        () => {
+          const last = known.get();
+          if (
+            runningPdfDue(getBook(), last, clockFromDate(new Date()).date) ||
+            last?.infos.some((i) => !i.newestStamped && i.days.length > 0 && !i.tooLarge)
+          )
+            refresh();
+          next();
+        },
+        withJitter(RETRY_EVERY_MS, Math.random()),
+      );
+    };
+    next();
     const hourly = setInterval(refresh, PLAN_EVERY_MS);
     return () => {
-      clearInterval(id);
+      clearTimeout(id);
       clearInterval(hourly);
     };
   }, [known, refresh, getBook]);

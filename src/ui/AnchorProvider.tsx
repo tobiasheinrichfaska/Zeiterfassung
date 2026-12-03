@@ -7,6 +7,7 @@ import {
   reasonText,
   relayUsable,
   sealElapsedDays,
+  withJitter,
 } from '../logic/index.ts';
 import type { Vault } from 'local-vault';
 import { createRelayService, requestAnchor } from '../io/anchorService.ts';
@@ -169,8 +170,19 @@ export function AnchorProvider({
       if (status.state !== 'off' && status.unanchored > 0) void anchorNow();
     };
     due();
-    const id = setInterval(due, ANCHOR_EVERY_MS);
-    return () => clearInterval(id);
+    // every 15 minutes plus 0 to 2 random minutes per round, so devices do not keep asking together
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      id = setTimeout(
+        () => {
+          due();
+          next();
+        },
+        withJitter(ANCHOR_EVERY_MS, Math.random()),
+      );
+    };
+    next();
+    return () => clearTimeout(id);
   }, [anchorNow, getBook]);
 
   const api: AnchorApi = {

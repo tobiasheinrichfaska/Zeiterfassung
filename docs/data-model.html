@@ -51,6 +51,8 @@
       <tr><td>Tresor-Fach <code>draft</code> (verschlüsselt)</td><td>Drafts: { version: 1, tag?: Formularfelder, monat?: { date, fields } }</td><td>Angefangene, nicht gespeicherte Eingaben (Formular „Tag eingeben“, Korrektur im Monat). Strenger Leser: was nicht passt, wird verworfen (die gespeicherten Zeiten sind nie betroffen). Wird beim Speichern und Verwerfen gelöscht</td></tr>
       <tr><td>Tresor-Fach <code>geraeteschluessel</code> (verschlüsselt, <code>DEVICE_KEY_SLOT</code>)</td><td>leer oder nur die Kennung als <code>kid:&lt;kennung&gt;</code> (seit 2026-11-26; der Schlüssel selbst liegt als nicht auslesbarer <code>CryptoKey</code> in der eigenen IndexedDB-Datenbank <code>zeiterfassung-geraeteschluessel</code>, Speicher <code>key</code>, Eintrag <code>device</code>; ein Fach der früheren Form <code>&lt;kennung&gt;.&lt;privater Schlüssel&gt;</code> wird beim Start einmal umgestellt: einlesen, Schlüssel speichern, Fach mit der Kennung überschreiben; Entfernen löscht beides)</td><td>Ein Schlüssel je Gerät (Entscheidung 2026-11-25); schaltet das Gerät für den angemeldeten Weiterreicher frei. <code>kennung</code> = Schlüsselkennung der Schlüsseldatei des Weiterreichers (<code>[a-z][a-z0-9-]{0,31}</code>), dahinter Zeile 1 von <code>make-key</code> der Bibliothek <code>zeitstempel</code> (ECDSA P-256, PKCS#8, Base64url ohne Auffüllzeichen); dieser Text wird nirgends gespeichert. Nie im einfachen Speicher des Browsers, nie im Protokoll, nie in der Sicherung, nach dem Eintragen nur noch die Kennung sichtbar; benutzbar (nicht lesbar) für jeden, der das entsperrte Gerät hat. Ohne Schlüssel bleibt das Erfassen der Zeiten möglich; externe Zeitstempel und der Stempel der laufenden Monatsdatei melden „Gerät nicht freigeschaltet (Geräteschlüssel fehlt)“</td></tr>
       <tr><td>Tresor-Fächer <code>monatspdf-a</code>, <code>monatspdf-b</code> (verschlüsselt)</td><td>leer, laufende Monatsdatei als Base64 oder Marke <code>gespeichert:JJJJ-MM:&lt;ISO-Zeit&gt;</code></td><td>Höchstens die Dateien des laufenden und des Vormonats (siehe <code>pdfSlotPlan</code>); je Fach höchstens 1200000 Zeichen</td></tr>
+      <tr><td>Tresor-Fächer <code>verbund</code>, <code>uebersicht</code> (verschlüsselt, <code>TEAM_SLOT</code>, <code>OVERVIEW_SLOT</code>)</td><td>leer oder JSON, siehe Abschnitt 6b</td><td>Verbund dieses Geräts (Rolle, Geräte, Einladungen) und, nur auf einem Sozius-Gerät, die eingelesenen Zeiten der Mitarbeiter. Nicht in der Sicherung</td></tr>
+      <tr><td>IndexedDB-Datenbank <code>zeiterfassung-verbund</code> (Speicher von <code>device-sync</code>, Eintrag <code>device-keys</code>)</td><td>zwei Schlüsselpaare als <code>CryptoKey</code> (ECDSA und ECDH, P-256)</td><td>Die privaten Hälften sind nicht auslesbar; nie in der Sicherung. Fehlen sie (Website-Daten gelöscht), meldet das Gerät <code>keys-missing</code> und muss neu eingeladen werden</td></tr>
       <tr><td>Browser-Speicher (unverschlüsselt), Schlüssel <code>ze-seite</code></td><td>Knoten-ID der zuletzt geöffneten Seite</td><td>Nur die Seiten-ID, keine Daten; nur gültige Seiten des Navigationsbaums werden gelesen oder geschrieben; nie ein Fehler, wenn der Speicher gesperrt ist</td></tr>
     </table>
 
@@ -317,6 +319,101 @@
       des Relays, höchstens um 65 s; weicht die Geräteuhr mehr ab, bleibt es <code>401</code>. Die Warnung „Die Uhr dieses Geräts geht …“
       nimmt den Versatz aus dem <code>Date</code> jeder Antwort (ab 30 s). 401/403 → „Geräteschlüssel wird vom Zeitstempeldienst nicht angenommen“.
     </p>
+    <h2>6b Verbund: Sozius und Mitarbeiter (seit 2026-12-03)</h2>
+    <p>
+      Zwei Rollen. Ein <strong>Sozius-Gerät</strong> lädt Mitarbeiter-Geräte ein, hält die Bindung Gerät → Mitarbeiter
+      (nur dort maßgeblich, nie die Angabe in einer Datei) und liest deren Zeiten ein (nur ansehen). Ein
+      <strong>Mitarbeiter-Gerät</strong> kennt nur die Sozius-Geräte, für die es verschlüsselt, und sieht keine fremden Zeiten.
+      Kryptografie aus <code>device-sync</code> (fester Commit, nicht von Menschen sicherheitsgeprüft): Schlüssel ECDSA/ECDH P-256,
+      Einladung mit Einmalcode und HMAC-Beweis (<code>createInvitation</code>, <code>checkReply</code>, nur ein Sozius lädt ein:
+      <code>vouchRoles(['sozius'])</code>), Übertragungsdatei als versiegelter Umschlag für die Sozius-Geräte, vom Absender signiert
+      (<code>sealEnvelope</code>/<code>openEnvelope</code>, App-Kennung <code>zeiterfassung</code>, Kanal <code>uebertragung</code>). Reine Regeln in
+      <code>src/logic/team.ts</code> und <code>src/logic/teamTransfer.ts</code>, Kryptografie in <code>src/io/team.ts</code>.
+    </p>
+    <h3>Fach <code>verbund</code> (<code>Team</code>, Format <code>zeiterfassung-verbund</code>, Version 1)</h3>
+    <table>
+      <tr><th>Feld</th><th>Typ</th><th>Bedeutung</th></tr>
+      <tr><td>role</td><td>"sozius" | "mitarbeiter"</td><td>Rolle dieses Geräts; ein leeres Fach = kein Verbund</td></tr>
+      <tr><td>own</td><td>Intro { device, name, sig, dh }</td><td>Dieses Gerät: Kennung <code>device-</code> + 32 Hex-Ziffern, Name (1 bis 40 Zeichen: Buchstaben, Ziffern, Leerzeichen, <code>._-</code>), öffentliche Schlüssel als P-256-Punkte (Base64url)</td></tr>
+      <tr><td>createdAt</td><td>ISO-Zeit</td><td>Einrichtung (Geräteuhr)</td></tr>
+      <tr><td>employees (Sozius)</td><td>{ id, name, createdAt }[]</td><td>Mitarbeiter; <code>id</code> = <code>ma-</code> + 16 Hex-Ziffern, Name 1 bis 100 Zeichen ohne Steuerzeichen</td></tr>
+      <tr><td>devices (Sozius)</td><td>Intro &amp; { employee, addedAt, blockedAt }[]</td><td>Aufgenommene Mitarbeiter-Geräte mit ihrem Mitarbeiter; <code>blockedAt</code> null oder Zeitpunkt der Sperre (von einem gesperrten Gerät wird nichts mehr eingelesen; dessen Kennung kommt nie zurück)</td></tr>
+      <tr><td>invitations (Sozius)</td><td>{ code, employee, createdAt, until, usedAt, usedBy }[]</td><td>Buch der Einladungen: Einmalcode (16 Byte, Base64url), gültig bis <code>until</code> (ms), benutzt einmal; Einträge, deren Ende länger als 30 Tage zurückliegt, fallen beim nächsten Eintrag weg</td></tr>
+      <tr><td>sozius (Mitarbeiter)</td><td>Intro[]</td><td>Sozius-Geräte, für die verschlüsselt wird (aus der Einladung)</td></tr>
+      <tr><td>confirmedAt (Mitarbeiter)</td><td>ISO-Zeit oder null</td><td>Wann der Prüfcode bestätigt wurde; vorher wird nichts gesendet</td></tr>
+      <tr><td>reply, pairCode (Mitarbeiter)</td><td>Text</td><td>Antwort für das Sozius-Gerät und der Prüfcode (8 Gruppen à 4 Ziffern, <code>pairCode</code>: SHA-256 über beide Geräte)</td></tr>
+      <tr><td>seq, sentAt (Mitarbeiter)</td><td>Zahl, ISO-Zeit oder null</td><td>Nummer der letzten Übertragungsdatei (jede Datei die nächste) und ihr Zeitpunkt</td></tr>
+    </table>
+    <h3>Übertragungsdatei (Inhalt: <code>zeiterfassung-uebertragung</code>, Version 1)</h3>
+    <p>
+      Datei <code>uebertragung-JJJJ-MM-TT.zeiterfassung.json</code> = Umschlag von <code>device-sync</code>. Inhalt (kanonisches JSON):
+      <code>{ format, version, device, seq, createdAt, months: { "JJJJ-MM": Workday[] } }</code>, alle Monate, die das Gerät noch hält.
+      Beim Einlesen (<code>applyTransfer</code>): Absender bekannt und nicht gesperrt, Inhalt nennt denselben Absender; gleiche
+      Nummer = schon eingelesen (nichts ändert sich); kleinere Nummer = älterer Stand (nicht eingelesen, angezeigt); sonst ersetzen
+      die Monate der Datei diese Monate des Geräts, andere Monate bleiben.
+    </p>
+    <h3>Fach <code>uebersicht</code> (<code>Overview</code>, Format <code>zeiterfassung-uebersicht</code>, Version 1, nur Sozius)</h3>
+    <p>
+      <code>{ format, version, devices: { [Gerätekennung]: { seq, createdAt, receivedAt, months } } }</code>. Angezeigt je Mitarbeiter
+      (<code>employeeRows</code>, <code>employeeMonth</code>): Stand (<code>createdAt</code> der neuesten Datei, Uhr des Absenders), Eingang,
+      Monate, Tage; ein Datum, das zwei Geräte eines Mitarbeiters halten, ist als „doppelt“ markiert.
+    </p>
+    <h3>Grenzen (<code>TEAM_LIMITS</code>)</h3>
+    <table>
+      <tr><th>Name</th><th>Wert</th><th>Bedeutung</th></tr>
+      <tr><td>maxEmployees</td><td>200</td><td>Mitarbeiter eines Sozius-Geräts</td></tr>
+      <tr><td>maxDevices</td><td>400</td><td>Aufgenommene Geräte</td></tr>
+      <tr><td>maxInvitations</td><td>100</td><td>Einträge im Buch der Einladungen</td></tr>
+      <tr><td>invitationKeepDays</td><td>30</td><td>So lange nach ihrem Ende bleibt eine Einladung im Buch</td></tr>
+      <tr><td>invitationHours</td><td>24</td><td>Gültigkeit einer Einladung</td></tr>
+      <tr><td>maxSoziusDevices</td><td>16</td><td>Sozius-Geräte, die ein Mitarbeiter-Gerät kennt</td></tr>
+      <tr><td>maxEmployeeNameChars</td><td>100</td><td>Name eines Mitarbeiters</td></tr>
+      <tr><td>pairCodeGroups</td><td>8</td><td>Vierergruppen des Prüfcodes (etwa 106 Bit)</td></tr>
+      <tr><td>maxTransferChars</td><td>3000000</td><td>Größte Übertragungsdatei</td></tr>
+      <tr><td>maxOverviewChars</td><td>2000000</td><td>Größte gespeicherte Übersicht</td></tr>
+      <tr><td>maxTransferMonths</td><td>120</td><td>Monate in einer Datei</td></tr>
+    </table>
+    <h3>Fehlercodes des Verbunds (<code>TeamReason</code>, Texte in <code>TEAM_TEXTS</code>)</h3>
+    <table>
+      <tr><th>Code</th><th>Bedeutung</th></tr>
+      <tr><td>team-exists</td><td>Das Gerät gehört schon zu einem Verbund</td></tr>
+      <tr><td>no-team</td><td>Noch kein Verbund</td></tr>
+      <tr><td>device-has-times</td><td>Sozius-Gerät nur auf einem Gerät ohne erfasste Tage</td></tr>
+      <tr><td>bad-device-name</td><td>Gerätename verletzt die Regel</td></tr>
+      <tr><td>bad-employee-name</td><td>Name des Mitarbeiters leer, zu lang oder mit Steuerzeichen</td></tr>
+      <tr><td>too-many-employees</td><td>Mehr als <code>maxEmployees</code></td></tr>
+      <tr><td>no-such-employee</td><td>Einladung für einen unbekannten Mitarbeiter</td></tr>
+      <tr><td>not-sozius</td><td>Nur auf einem Sozius-Gerät</td></tr>
+      <tr><td>not-mitarbeiter</td><td>Nur auf einem Mitarbeiter-Gerät</td></tr>
+      <tr><td>bad-invitation</td><td>Kein gültiger Einladungstext dieser App</td></tr>
+      <tr><td>invitation-expired</td><td>Einladung abgelaufen (24 Stunden)</td></tr>
+      <tr><td>invitation-role</td><td>Einladung für eine andere Rolle als „mitarbeiter“ (ein weiteres Sozius-Gerät ist noch nicht gebaut)</td></tr>
+      <tr><td>own-invitation</td><td>Einladung des eigenen Geräts</td></tr>
+      <tr><td>bad-reply</td><td>Keine gültige Antwort</td></tr>
+      <tr><td>reply-other-device</td><td>Antwort für ein anderes Sozius-Gerät</td></tr>
+      <tr><td>reply-unknown</td><td>Zu keinem Eintrag im Buch der Einladungen passt der Beweis</td></tr>
+      <tr><td>invitation-used</td><td>Einladung schon benutzt</td></tr>
+      <tr><td>device-known</td><td>Gerätekennung schon bekannt (auch gesperrt)</td></tr>
+      <tr><td>too-many-devices</td><td>Mehr als <code>maxDevices</code></td></tr>
+      <tr><td>too-many-invitations</td><td>Mehr als <code>maxInvitations</code></td></tr>
+      <tr><td>no-such-device</td><td>Gerät nicht in der Liste</td></tr>
+      <tr><td>already-blocked</td><td>Schon gesperrt</td></tr>
+      <tr><td>not-confirmed</td><td>Prüfcode noch nicht bestätigt</td></tr>
+      <tr><td>nothing-to-send</td><td>Keine erfassten Tage</td></tr>
+      <tr><td>transfer-too-large</td><td>Datei zu groß</td></tr>
+      <tr><td>not-a-transfer</td><td>Keine Übertragungsdatei</td></tr>
+      <tr><td>transfer-not-for-us</td><td>Nicht für dieses Gerät verschlüsselt</td></tr>
+      <tr><td>unknown-sender</td><td>Absender nicht eingeladen</td></tr>
+      <tr><td>blocked-sender</td><td>Absender gesperrt</td></tr>
+      <tr><td>transfer-damaged</td><td>Datei beschädigt oder verändert, oder Inhalt nennt einen anderen Absender</td></tr>
+      <tr><td>bad-signature</td><td>Unterschrift passt nicht zum Absender</td></tr>
+      <tr><td>overview-full</td><td>Gespeicherte Übersicht über <code>maxOverviewChars</code></td></tr>
+      <tr><td>bad-team-data</td><td>Gespeicherter Verbund oder Übersicht unlesbar (wird nie überschrieben)</td></tr>
+      <tr><td>keys-missing</td><td>Schlüssel fehlen oder passen nicht zum gespeicherten Gerät</td></tr>
+      <tr><td>keys-unavailable</td><td>IndexedDB nicht erreichbar</td></tr>
+      <tr><td>crypto-failed</td><td>Verschlüsselung fehlgeschlagen</td></tr>
+    </table>
+
     <h2>7 Werkseinstellungen</h2>
     <p>
       Keine eingebauten Daten. Nur die Voreinstellungen eines leeren Buchs (<code>DEFAULT_SETTINGS</code>):

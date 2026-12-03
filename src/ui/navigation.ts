@@ -7,6 +7,8 @@ export const PAGES: PageTable = {
   monat: { name: 'Monat' },
   einstellungen: { name: 'Einstellungen' },
   sicherung: { name: 'Sicherung' },
+  verbund: { name: 'Verbund' },
+  uebersicht: { name: 'Übersicht' },
 };
 
 /** Areas below, their pages above (data; a new page is a new entry here and in the page renderer). */
@@ -14,7 +16,11 @@ export const TREE = distributor('wurzel', 'Zeiterfassung', [
   areaNode(PAGES, 'erfassen', 'Erfassen', ['stempeln', 'tag']),
   areaNode(PAGES, 'monatsbereich', 'Monat', ['monat']),
   areaNode(PAGES, 'verwalten', 'Einstellungen', ['einstellungen', 'sicherung']),
+  areaNode(PAGES, 'verbund', 'Verbund', ['verbund', 'uebersicht']),
 ]);
+
+/** The page of the group (invitation, devices); opened at the start when the address carries `#join=`. */
+export const TEAM_NODE = 'verbund/verbund';
 
 /** The node the lower hub jumps to: the stamp page. */
 export const JUMP_NODE = 'erfassen/stempeln';
