@@ -17,7 +17,9 @@ Logik und das PDF sind automatisch getestet, die Bildschirme noch von niemandem 
 
 1. **Lokal (jetzt):** erfassen, verschlüsselt im Gerät speichern (`local-vault`), Navigation mit
    `rad-navi`, Sicherungsdatei, am Monatsende eine Zusammenfassung als PDF mit angehängten JSON-Daten, die der
-   Mitarbeiter selbst an die digitale Personalakte mailt.
+   Mitarbeiter selbst an die digitale Personalakte mailt. Dazu (seit 2026-12-03) ein **Verbund ohne Treffpunkt**:
+   Ein Sozius-Gerät lädt Mitarbeiter-Geräte per Link oder QR-Code ein, ordnet jedes einem Mitarbeiter zu und liest
+   ihre Zeiten aus einer verschlüsselten Datei ein (nur ansehen; [`docs/verbund.md`](docs/verbund.md)).
 2. **Später:** Abgleich zwischen Geräten (`device-sync`) über einen einstellbaren Treffpunkt, damit die
    Personalverantwortung die Zeiten sieht; Übergabe an ein neues Gerät der Personalverantwortung;
    vertrauenswürdige Zeitstempel aus einem eigenen Basis-Repo.

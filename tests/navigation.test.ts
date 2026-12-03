@@ -1,5 +1,5 @@
 import { nodesWithPage, pagesIn, pathTo } from 'rad-navi';
-import { JUMP_NODE, PAGES, TREE } from '../src/ui/navigation.ts';
+import { JUMP_NODE, PAGES, TEAM_NODE, TREE } from '../src/ui/navigation.ts';
 import { Z } from '../src/ui/styles.ts';
 
 describe('navigation tree', () => {
@@ -8,12 +8,17 @@ describe('navigation tree', () => {
     for (const page of Object.keys(PAGES)) expect(nodesWithPage(TREE, page)).toHaveLength(1);
   });
 
-  it('has areas Erfassen, Monat and Einstellungen', () => {
+  it('has areas Erfassen, Monat, Einstellungen and Verbund', () => {
     expect((TREE.children ?? []).map((a) => a.name)).toEqual([
       'Erfassen',
       'Monat',
       'Einstellungen',
+      'Verbund',
     ]);
+  });
+
+  it('has the group page node', () => {
+    expect(pathTo(TREE, TEAM_NODE).at(-1)?.page).toBe('verbund');
   });
 
   it('jumps to an existing page node', () => {

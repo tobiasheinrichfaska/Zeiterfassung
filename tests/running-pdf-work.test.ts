@@ -296,13 +296,15 @@ describe('running monthly PDF in the app (store and run)', () => {
     expect(vault.readSlot('monatspdf-b')).toBe(btoa('%PDF-1.7 fremd'));
   }, 60_000);
 
-  it('declares exactly the book, draft, device key and the two PDF slots (no per-month slots)', () => {
+  it('declares exactly the book, draft, device key, the two PDF slots and the group slots (no per-month slots)', () => {
     expect(vaultConfig.slots).toEqual([
       'book',
       'draft',
       'geraeteschluessel',
       'monatspdf-a',
       'monatspdf-b',
+      'verbund',
+      'uebersicht',
     ]);
   });
 

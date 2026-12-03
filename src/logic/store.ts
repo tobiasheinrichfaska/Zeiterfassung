@@ -3,6 +3,7 @@ import { exportBackup, importBackup } from './backup.ts';
 import { DRAFT_SLOT } from './draft.ts';
 import { DEVICE_KEY_SLOT } from './deviceKey.ts';
 import { PDF_SLOTS } from './runningPlan.ts';
+import { OVERVIEW_SLOT, TEAM_SLOT } from './team.ts';
 
 /** The one vault slot that holds the book. */
 export const BOOK_SLOT = 'book';
@@ -13,6 +14,8 @@ export const VAULT_SLOTS: readonly string[] = [
   DRAFT_SLOT,
   DEVICE_KEY_SLOT,
   ...PDF_SLOTS,
+  TEAM_SLOT,
+  OVERVIEW_SLOT,
 ];
 
 /**

@@ -7,9 +7,12 @@ import { FormPage } from './FormPage.tsx';
 import { MonthPage } from './MonthPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { createLastPageStore } from '../io/lastPage.ts';
-import { JUMP_NODE, PAGES, TREE, WHEEL_TEXTS, isPageNode } from './navigation.ts';
+import { JUMP_NODE, PAGES, TEAM_NODE, TREE, WHEEL_TEXTS, isPageNode } from './navigation.ts';
 import { StampPage } from './StampPage.tsx';
 import { Z, styles } from './styles.ts';
+import { useTeam } from './teamContext.ts';
+import { UebersichtPage } from './UebersichtPage.tsx';
+import { VerbundPage } from './VerbundPage.tsx';
 
 /** The page of each page id; a page id without an entry shows the wheel's placeholder. */
 const VIEWS: Record<string, () => ReactNode> = {
@@ -18,12 +21,16 @@ const VIEWS: Record<string, () => ReactNode> = {
   monat: () => <MonthPage />,
   einstellungen: () => <SettingsPage />,
   sicherung: () => <BackupPage />,
+  verbund: () => <VerbundPage />,
+  uebersicht: () => <UebersichtPage />,
 };
 
 const lastPage = createLastPageStore(() => localStorage, isPageNode);
 
 export function App() {
-  const [start] = useState(() => lastPage.read());
+  const { pendingJoin } = useTeam();
+  // an address with an invitation (`#join=…`) opens the group page
+  const [start] = useState(() => (pendingJoin ? TEAM_NODE : lastPage.read()));
   const { error, dismissError, unsaved } = useBookApi();
   return (
     <>

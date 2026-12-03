@@ -7,6 +7,8 @@ import { AnchorProvider } from './ui/AnchorProvider.tsx';
 import { RunningPdfProvider } from './ui/RunningPdfProvider.tsx';
 import { DraftProvider } from './ui/DraftProvider.tsx';
 import { PromptProvider } from './ui/PromptProvider.tsx';
+import { TeamProvider } from './ui/TeamProvider.tsx';
+import { indexedDbTeamKeys } from './io/team.ts';
 import { vault } from './ui/vault.ts';
 
 const root = document.getElementById('root');
@@ -19,7 +21,9 @@ createRoot(root).render(
           <PromptProvider>
             <AnchorProvider vault={vault}>
               <RunningPdfProvider vault={vault}>
-                <App />
+                <TeamProvider vault={vault} keyStore={indexedDbTeamKeys()}>
+                  <App />
+                </TeamProvider>
               </RunningPdfProvider>
             </AnchorProvider>
           </PromptProvider>
